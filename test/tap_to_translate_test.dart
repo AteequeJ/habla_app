@@ -1,0 +1,74 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:habla/features/conversation/domain/chat_message.dart';
+import 'package:habla/features/conversation/presentation/tappable_spanish_text.dart';
+
+List<String> _words(String s) => [for (final t in tokenize(s)) if (t.isWord) t.text];
+
+void main() {
+  group('tokenize', () {
+    test('keeps accents, ñ and ü inside words; splits off ¿¡ and punctuation', () {
+      expect(_words('¿Qué te pongo, señor? ¡Pingüino!'), ['Qué', 'te', 'pongo', 'señor', 'Pingüino']);
+    });
+
+    test('round-trips the exact text', () {
+      const s = '¡Buenos días!  ¿Qué te pongo? — 3 cafés, vale.';
+      expect(tokenize(s).map((t) => t.text).join(), s);
+    });
+
+    test('numbers are not words', () {
+      expect(_words('Son 3 euros'), ['Son', 'euros']);
+    });
+
+    test('decomposed accents (e + combining mark) stay one word', () {
+      expect(_words('café solo'), ['café', 'solo']);
+    });
+  });
+
+  test('ChatMessage reads glosses from meta, keyed lowercase', () {
+    final m = ChatMessage.fromJson({
+      'id': 'm1',
+      'role': 'assistant',
+      'text': 'Tenemos café',
+      'meta': {
+        'translation': 'We have coffee',
+        'glosses': [
+          {'form': 'Tenemos', 'lemma': 'tener', 'pos': 'verb', 'translation': 'we have', 'meaning': '1st pl. present of tener'},
+          {'form': 'broken'}, // missing translation: skipped
+        ],
+      },
+    });
+    expect(m.glosses.keys, ['tenemos']);
+    expect(m.glosses['tenemos']!.lemma, 'tener');
+
+    final more = m.withGloss(const Gloss(
+        form: 'café', lemma: 'café', pos: 'noun', translation: 'coffee', meaning: ''));
+    expect(more.glosses.keys, containsAll(['tenemos', 'café']));
+    expect(more.text, m.text);
+  });
+
+  testWidgets('tapping a word reports that word', (tester) async {
+    String? tapped;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: TappableSpanishText(
+          text: '¿Qué te pongo?',
+          style: const TextStyle(fontSize: 20),
+          onWordTap: (w) => tapped = w,
+        ),
+      ),
+    ));
+
+    final rich = tester.widget<RichText>(find.byType(RichText));
+    final spans = <TextSpan>[];
+    rich.text.visitChildren((s) {
+      if (s is TextSpan && s.recognizer != null) spans.add(s);
+      return true;
+    });
+    expect(spans.map((s) => s.text), ['Qué', 'te', 'pongo']);
+
+    (spans[2].recognizer! as TapGestureRecognizer).onTap!();
+    expect(tapped, 'pongo');
+  });
+}
