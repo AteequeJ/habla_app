@@ -10,6 +10,7 @@ import '../features/chats/presentation/chat_screen.dart';
 import '../features/chats/presentation/chats_screen.dart';
 import '../features/profile/data/profile_repository.dart';
 import '../features/profile/presentation/level_screen.dart';
+import '../features/review/presentation/review_screen.dart';
 import 'supabase.dart';
 
 const _onboardingLevel = '/onboarding/level';
@@ -44,6 +45,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/sign-in', builder: (_, _) => const SignInScreen()),
       GoRoute(path: _onboardingLevel, builder: (_, _) => const LevelScreen(onboarding: true)),
       GoRoute(path: '/level', builder: (_, _) => const LevelScreen()),
+      GoRoute(path: '/review', builder: (_, _) => const ReviewScreen()),
       GoRoute(
         path: '/chat/:characterId',
         builder: (_, state) => ChatScreen(

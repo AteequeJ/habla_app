@@ -67,6 +67,7 @@ class ConversationRepository {
         'user_id': userId,
         'front': gloss.lemma,
         'back': gloss.translation,
+        'note': gloss.meaning,
         'context_sentence': sentence,
         'source': 'word',
       },

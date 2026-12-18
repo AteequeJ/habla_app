@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/supabase.dart';
 import '../../profile/data/profile_repository.dart';
+import '../../review/data/flashcards_repository.dart';
 import '../data/contacts_repository.dart';
 import '../domain/contact.dart';
 import 'chat_time.dart';
@@ -16,6 +17,7 @@ class ChatsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final contacts = ref.watch(contactsProvider);
     final level = ref.watch(profileProvider).value?.level;
+    final dueCards = ref.watch(cardCountsProvider).value?.due ?? 0;
 
     // On launch a character may text first; refresh the list when that lands.
     ref.watch(appOpenNudgeProvider);
@@ -37,6 +39,18 @@ class ChatsScreen extends ConsumerWidget {
                 onPressed: () => context.push('/level'),
               ),
             ),
+          IconButton(
+            tooltip: dueCards > 0 ? 'Repasar: $dueCards cards due' : 'Repasar (flashcards)',
+            icon: Badge(
+              isLabelVisible: dueCards > 0,
+              label: Text(dueCards > 99 ? '99+' : '$dueCards'),
+              child: const Icon(Icons.style_outlined),
+            ),
+            onPressed: () async {
+              await context.push('/review');
+              ref.invalidate(cardCountsProvider);
+            },
+          ),
           IconButton(
             tooltip: 'Sign out',
             icon: const Icon(Icons.logout),
@@ -72,6 +86,7 @@ class ChatsScreen extends ConsumerWidget {
               onTap: () async {
                 await context.push('/chat/${list[i].id}', extra: list[i]);
                 ref.invalidate(contactsProvider); // new last message, unread reset
+                ref.invalidate(cardCountsProvider); // new cards from words / corrections
               },
             ),
           ),
