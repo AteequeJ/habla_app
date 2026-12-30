@@ -12,6 +12,7 @@ import '../../profile/domain/cefr.dart';
 import '../../review/data/flashcards_repository.dart';
 import '../data/scenario_repository.dart';
 import '../domain/scenario.dart';
+import 'new_scene_sheet.dart';
 
 /// Home tab: guided role-play scenes, each with a goal, grouped by how they fit the learner's level.
 class ScenariosScreen extends ConsumerWidget {
@@ -56,6 +57,12 @@ class ScenariosScreen extends ConsumerWidget {
                 padding: const EdgeInsets.only(bottom: 120),
                 children: [
                   header,
+                  _NewSceneButton(
+                    onTap: () async {
+                      final scene = await showNewSceneSheet(context);
+                      if (scene != null && context.mounted) await _open(context, ref, scene);
+                    },
+                  ),
                   if (level == null)
                     for (final s in list) card(s)
                   else
@@ -107,6 +114,21 @@ class ScenariosScreen extends ConsumerWidget {
     await context.push('/scenario', extra: s);
     ref.invalidate(cardCountsProvider); // corrections in the scene become cards
   }
+}
+
+class _NewSceneButton extends StatelessWidget {
+  const _NewSceneButton({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: FilledButton.icon(
+          onPressed: onTap,
+          icon: const Icon(Icons.auto_awesome),
+          label: const Text('New scene'),
+        ),
+      );
 }
 
 /// A pastel card, tilted slightly left or right, with the scene's emoji as its illustration.
@@ -163,13 +185,15 @@ class _ScenarioCard extends StatelessWidget {
                       ),
                       Text(s.title, style: ink?.copyWith(color: AppColors.ink.withValues(alpha: 0.6))),
                       const SizedBox(height: 10),
-                      Text(s.goal, style: ink, maxLines: 3, overflow: TextOverflow.ellipsis),
+                      Text(s.goal, style: ink, maxLines: 6, overflow: TextOverflow.ellipsis),
                       const SizedBox(height: 14),
                       Wrap(
                         spacing: 6,
                         runSpacing: 6,
                         children: [
                           Pill(label: s.levelLabel, color: AppColors.ink, foreground: color),
+                          if (s.isOwn)
+                            Pill(label: 'Yours', color: AppColors.ink, foreground: color),
                           Pill(
                             label: '${s.regionFlag} ${s.characterName}',
                             color: Colors.white.withValues(alpha: 0.55),

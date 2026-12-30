@@ -1,24 +1,36 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme.dart';
 import '../../chats/presentation/chats_screen.dart';
+import '../../progress/data/progress_repository.dart';
+import '../../progress/presentation/progress_screen.dart';
 import '../../scenarios/presentation/scenarios_screen.dart';
 
-/// Home: free-form chats with contacts, or guided role-play scenes with a goal.
-class HomeShell extends StatefulWidget {
+/// Home: free-form chats with contacts, guided role-play scenes with a goal, and progress.
+class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
   @override
-  State<HomeShell> createState() => _HomeShellState();
+  ConsumerState<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends ConsumerState<HomeShell> {
   int _tab = 0;
 
   static const _tabs = [
     (icon: Icons.chat_bubble_outline_rounded, selected: Icons.chat_bubble_rounded, label: 'Chats'),
     (icon: Icons.theater_comedy_outlined, selected: Icons.theater_comedy, label: 'Escenas'),
+    (icon: Icons.insights_outlined, selected: Icons.insights, label: 'Progreso'),
   ];
+
+  static const _progressTab = 2;
+
+  void _select(int i) {
+    // Chats and scenes add to it while its tab is hidden.
+    if (i == _progressTab) ref.invalidate(progressProvider);
+    setState(() => _tab = i);
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -27,7 +39,7 @@ class _HomeShellState extends State<HomeShell> {
         body: IndexedStack(
           // Keeps each tab's scroll position and loaded data when switching.
           index: _tab,
-          children: const [ChatsScreen(), ScenariosScreen()],
+          children: const [ChatsScreen(), ScenariosScreen(), ProgressScreen()],
         ),
         bottomNavigationBar: SafeArea(
           child: Padding(
@@ -49,7 +61,7 @@ class _HomeShellState extends State<HomeShell> {
                         icon: i == _tab ? t.selected : t.icon,
                         label: t.label,
                         selected: i == _tab,
-                        onTap: () => setState(() => _tab = i),
+                        onTap: () => _select(i),
                       ),
                   ],
                 ),

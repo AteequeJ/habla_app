@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/supabase.dart';
+import '../../scenarios/domain/scenario.dart';
 import '../domain/chat_message.dart';
 
 class ConversationException implements Exception {
@@ -41,6 +42,12 @@ class ConversationRepository {
   Future<OpenedChat> startScenario(String scenarioId) async {
     final data = await _invoke({'action': 'start', 'scenario_id': scenarioId});
     return OpenedChat(data['session_id'] as String, _messages(data));
+  }
+
+  /// Has the AI write a new scene at the learner's level; an empty [idea] means "surprise me".
+  Future<Scenario> createScene(String idea) async {
+    final data = await _invoke({'action': 'create_scene', 'idea': idea});
+    return Scenario.fromJson((data['scenario'] as Map).cast<String, dynamic>());
   }
 
   /// Sends the learner's message; returns [their message with corrections, the character's reply].

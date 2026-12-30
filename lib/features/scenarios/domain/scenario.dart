@@ -22,6 +22,7 @@ class Scenario {
     required this.characterId,
     required this.characterName,
     required this.region,
+    this.isOwn = false,
   });
 
   final String id;
@@ -34,6 +35,9 @@ class Scenario {
   final String characterId;
   final String characterName;
   final String region;
+
+  /// Written by the AI for this learner, rather than a shared starter scene.
+  final bool isOwn;
 
   String get levelLabel => cefrMin == cefrMax ? cefrMin : '$cefrMin–$cefrMax';
 
@@ -61,6 +65,7 @@ class Scenario {
       characterId: j['character_id'] as String,
       characterName: character['name'] as String,
       region: character['region'] as String,
+      isOwn: j['owner_id'] != null,
     );
   }
 }
