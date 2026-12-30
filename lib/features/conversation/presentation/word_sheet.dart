@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme.dart';
+import '../../../core/widgets.dart';
 import '../data/conversation_repository.dart';
 import '../domain/chat_message.dart';
 
-/// Bottom sheet for a tapped word: English translation, meaning in this sentence, base form,
+/// Bottom sheet for a tapped word or selected phrase: English translation, meaning in this sentence, base form,
 /// and "Add to flashcards". Uses the gloss that came with the message, else looks it up.
 Future<void> showWordSheet(
   BuildContext context, {
@@ -37,6 +39,9 @@ enum _Save { idle, saving, saved }
 class _WordSheetState extends ConsumerState<_WordSheet> {
   Gloss? _gloss;
   String? _error;
+
+  /// More than one word was selected.
+  late final _isPhrase = widget.word.contains(RegExp(r'\s'));
   _Save _save = _Save.idle;
 
   @override
@@ -88,21 +93,19 @@ class _WordSheetState extends ConsumerState<_WordSheet> {
     final theme = Theme.of(context);
     final g = _gloss;
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
               children: [
-                Expanded(child: Text(widget.word, style: theme.textTheme.headlineSmall)),
-                if (g != null && g.pos != 'other')
-                  Text(g.pos, style: theme.textTheme.labelMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                Expanded(child: Text(
+                    widget.word,
+                    style: _isPhrase ? theme.textTheme.titleLarge : theme.textTheme.headlineMedium,
                   )),
+                if (g != null && g.pos != 'other') Pill(label: g.pos),
               ],
             ),
             const SizedBox(height: 12),
@@ -126,7 +129,7 @@ class _WordSheetState extends ConsumerState<_WordSheet> {
               )),
               if (g.meaning.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                Text(g.meaning, style: theme.textTheme.bodyMedium),
+                Text(g.meaning, style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.textMuted)),
               ],
               if (g.lemma.toLowerCase() != g.form) ...[
                 const SizedBox(height: 8),
@@ -138,16 +141,23 @@ class _WordSheetState extends ConsumerState<_WordSheet> {
               const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
-                child: FilledButton.tonalIcon(
+                child: FilledButton.icon(
                   onPressed: _save == _Save.idle ? _addCard : null,
                   icon: Icon(_save == _Save.saved ? Icons.check : Icons.add),
                   label: Text(switch (_save) {
-                    _Save.idle => 'Add "${g.lemma}" to flashcards',
+                    _Save.idle => _isPhrase ? 'Add phrase to flashcards' : 'Add "${g.lemma}" to flashcards',
                     _Save.saving => 'Saving…',
                     _Save.saved => 'In your flashcards',
                   }),
                 ),
               ),
+              if (!_isPhrase) ...[
+                const SizedBox(height: 12),
+                Text(
+                  'Tip: hold a word and drag to translate a whole phrase.',
+                  style: theme.textTheme.bodySmall?.copyWith(color: AppColors.textMuted),
+                ),
+              ],
             ],
           ],
         ),

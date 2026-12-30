@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fsrs/fsrs.dart' as fsrs;
 
+import '../../../core/theme.dart';
+import '../../../core/widgets.dart';
 import '../data/flashcards_repository.dart';
 import '../domain/flashcard.dart';
 
@@ -101,13 +103,35 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     final inSession = session != null && _index < session.length;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Repasar'),
-        leading: session == null
-            ? null
-            : IconButton(icon: const Icon(Icons.close), tooltip: 'End review', onPressed: _finish),
+        toolbarHeight: 72,
+        leadingWidth: 68,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 12),
+          child: Center(
+            child: session == null
+                ? const BackCircleButton()
+                : BackCircleButton(icon: Icons.close, tooltip: 'End review', onPressed: _finish),
+          ),
+        ),
+        title: inSession
+            ? ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: _index / session.length,
+                  minHeight: 6,
+                  color: AppColors.text,
+                ),
+              )
+            : session == null
+                ? const Text('Repasar')
+                : null,
         actions: [
-          if (inSession)
+          if (inSession) ...[
+            Pill(label: '${_index + 1} / ${session.length}'),
+            const SizedBox(width: 8),
             IconButton(icon: const Icon(Icons.delete_outline), tooltip: 'Delete card', onPressed: _delete),
+            const SizedBox(width: 12),
+          ],
         ],
       ),
       body: SafeArea(
@@ -162,23 +186,50 @@ class _Overview extends ConsumerWidget {
                 return _Message(
                   emoji: '✅',
                   title: '¡Todo al día!',
-                  body: 'Nothing to review right now. You have ${c.total} cards; '
+                  body: 'Nothing to review right now. You have ${c.total} ${c.total == 1 ? 'card' : 'cards'}; '
                       'they come back when it\'s time.',
                 );
               }
               final batch = c.due < sessionSize ? c.due : sessionSize;
               return Column(
                 children: [
-                  Text('${c.due}', style: theme.textTheme.displayMedium),
-                  Text(c.due == 1 ? 'card due' : 'cards due', style: theme.textTheme.titleMedium),
-                  const SizedBox(height: 4),
-                  Text('of ${c.total} in your deck', style: theme.textTheme.bodySmall),
-                  const SizedBox(height: 32),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 24),
+                    decoration: BoxDecoration(
+                      color: AppColors.lime,
+                      borderRadius: BorderRadius.circular(32),
+                      border: Border.all(color: AppColors.ink, width: 1.5),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          '${c.due}',
+                          style: theme.textTheme.displayLarge?.copyWith(
+                            color: AppColors.ink,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          c.due == 1 ? 'card due' : 'cards due',
+                          style: theme.textTheme.titleLarge?.copyWith(color: AppColors.ink),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'of ${c.total} in your deck',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: AppColors.ink.withValues(alpha: 0.6),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton.icon(
                       onPressed: loading ? null : onStart,
-                      icon: const Icon(Icons.play_arrow),
+                      icon: const Icon(Icons.play_arrow_rounded),
                       label: Text(loading ? 'Loading…' : 'Review $batch now'),
                     ),
                   ),
@@ -246,97 +297,117 @@ class _CardView extends ConsumerWidget {
     final scheduler = ref.read(flashcardsRepositoryProvider).scheduler;
     final intervals = card.previewIntervals(scheduler, DateTime.now().toUtc());
 
+    final cardColor = isWord ? AppColors.lavender : AppColors.pink;
+    final ink = AppColors.ink;
+    final muted = AppColors.ink.withValues(alpha: 0.6);
+    const ratings = [
+      (fsrs.Rating.again, 'Otra vez'),
+      (fsrs.Rating.hard, 'Difícil'),
+      (fsrs.Rating.good, 'Bien'),
+      (fsrs.Rating.easy, 'Fácil'),
+    ];
+
+    Widget rate(int i) {
+      final (rating, label) = ratings[i];
+      return Expanded(
+        child: _RateButton(
+          label: label,
+          interval: intervalLabel(intervals[rating]!),
+          primary: rating == fsrs.Rating.good,
+          onPressed: saving ? null : () => onRate(rating),
+        ),
+      );
+    }
+
     return Column(
       children: [
-        LinearProgressIndicator(value: (position - 1) / count),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+          child: Text(
+            isWord ? 'What does it mean?' : 'You wrote this.\nHow do you say it correctly?',
+            style: theme.textTheme.headlineSmall,
+          ),
+        ),
         Expanded(
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: revealed ? null : onReveal,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    isWord ? 'What does it mean?' : 'You wrote this. How do you say it correctly?',
-                    style: theme.textTheme.labelLarge?.copyWith(color: scheme.onSurfaceVariant),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    card.front,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      color: isWord ? null : scheme.error,
-                      decoration: isWord ? null : TextDecoration.lineThrough,
-                    ),
-                  ),
-                  if (!isWord && card.context != null && card.context != card.front) ...[
-                    const SizedBox(height: 12),
-                    Text('“${card.context}”',
+            child: Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              decoration: BoxDecoration(
+                color: cardColor,
+                borderRadius: BorderRadius.circular(32),
+                border: Border.all(color: AppColors.ink, width: 1.5),
+              ),
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(28),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        card.front,
                         textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic)),
-                  ],
-                  const SizedBox(height: 32),
-                  if (!revealed)
-                    Text('Tap to show the answer',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant))
-                  else ...[
-                    const Divider(),
-                    const SizedBox(height: 16),
-                    Text(
-                      card.back,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        color: scheme.primary,
-                        fontWeight: FontWeight.w600,
+                        style: theme.textTheme.headlineMedium?.copyWith(
+                          color: ink,
+                          fontWeight: FontWeight.w700,
+                          decoration: isWord ? null : TextDecoration.lineThrough,
+                          decorationColor: ink,
+                        ),
                       ),
-                    ),
-                    if (card.note != null && card.note!.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      Text(card.note!, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium),
-                    ],
-                    if (isWord && card.context != null) ...[
-                      const SizedBox(height: 16),
-                      Text('“${card.context}”',
+                      if (!isWord && card.context != null && card.context != card.front) ...[
+                        const SizedBox(height: 12),
+                        Text('“${card.context}”',
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic, color: muted)),
+                      ],
+                      const SizedBox(height: 28),
+                      if (!revealed)
+                        Text('Tap to show the answer',
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodyMedium?.copyWith(color: muted))
+                      else ...[
+                        Divider(color: AppColors.ink.withValues(alpha: 0.2)),
+                        const SizedBox(height: 20),
+                        Text(
+                          card.back,
                           textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic)),
+                          style: theme.textTheme.headlineSmall?.copyWith(color: ink, fontWeight: FontWeight.w700),
+                        ),
+                        if (card.note != null && card.note!.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          Text(card.note!,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyMedium?.copyWith(color: ink)),
+                        ],
+                        if (isWord && card.context != null) ...[
+                          const SizedBox(height: 16),
+                          Text('“${card.context}”',
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic, color: muted)),
+                        ],
+                      ],
                     ],
-                  ],
-                ],
+                  ),
+                ),
               ),
             ),
           ),
         ),
         if (error != null)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Text(error!, style: TextStyle(color: scheme.error)),
           ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
           child: revealed
-              ? Row(
+              ? Column(
                   children: [
-                    for (final (rating, label) in const [
-                      (fsrs.Rating.again, 'Otra vez'),
-                      (fsrs.Rating.hard, 'Difícil'),
-                      (fsrs.Rating.good, 'Bien'),
-                      (fsrs.Rating.easy, 'Fácil'),
-                    ])
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: _RateButton(
-                            label: label,
-                            interval: intervalLabel(intervals[rating]!),
-                            primary: rating == fsrs.Rating.good,
-                            onPressed: saving ? null : () => onRate(rating),
-                          ),
-                        ),
-                      ),
+                    Row(children: [rate(0), const SizedBox(width: 10), rate(1)]),
+                    const SizedBox(height: 10),
+                    Row(children: [rate(2), const SizedBox(width: 10), rate(3)]),
                   ],
                 )
               : SizedBox(
@@ -349,6 +420,7 @@ class _CardView extends ConsumerWidget {
   }
 }
 
+/// One answer in the 2×2 grid: a grey pill (lime for "Bien") with the next interval under it.
 class _RateButton extends StatelessWidget {
   const _RateButton({required this.label, required this.interval, required this.primary, this.onPressed});
   final String label;
@@ -358,14 +430,25 @@ class _RateButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final child = Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [Text(label), Text(interval, style: Theme.of(context).textTheme.labelSmall)],
+    final theme = Theme.of(context);
+    final fg = primary ? AppColors.ink : AppColors.text;
+    return Material(
+      color: primary ? AppColors.lime : AppColors.surfaceHigh,
+      borderRadius: BorderRadius.circular(24),
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(24),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Column(
+            children: [
+              Text(label, style: theme.textTheme.titleMedium?.copyWith(color: fg)),
+              Text(interval, style: theme.textTheme.labelMedium?.copyWith(color: fg.withValues(alpha: 0.6))),
+            ],
+          ),
+        ),
+      ),
     );
-    final style = ButtonStyle(padding: WidgetStateProperty.all(const EdgeInsets.symmetric(vertical: 10)));
-    return primary
-        ? FilledButton(onPressed: onPressed, style: style, child: child)
-        : OutlinedButton(onPressed: onPressed, style: style, child: child);
   }
 }
 

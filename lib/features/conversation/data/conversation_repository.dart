@@ -11,6 +11,14 @@ class ConversationException implements Exception {
   String toString() => message;
 }
 
+/// One learner turn: their saved message (with corrections) and the reply.
+/// In a scenario, [goalAchieved] is true once the scene's goal has been met.
+class Turn {
+  const Turn(this.messages, {this.goalAchieved = false});
+  final List<ChatMessage> messages;
+  final bool goalAchieved;
+}
+
 class OpenedChat {
   const OpenedChat(this.sessionId, this.messages);
   final String sessionId;
@@ -29,10 +37,16 @@ class ConversationRepository {
     return OpenedChat(data['session_id'] as String, _messages(data));
   }
 
+  /// Starts a new role-play session for a scenario; returns it with the character's opening line.
+  Future<OpenedChat> startScenario(String scenarioId) async {
+    final data = await _invoke({'action': 'start', 'scenario_id': scenarioId});
+    return OpenedChat(data['session_id'] as String, _messages(data));
+  }
+
   /// Sends the learner's message; returns [their message with corrections, the character's reply].
-  Future<List<ChatMessage>> reply(String sessionId, String text) async {
+  Future<Turn> reply(String sessionId, String text) async {
     final data = await _invoke({'action': 'reply', 'session_id': sessionId, 'text': text});
-    return _messages(data);
+    return Turn(_messages(data), goalAchieved: data['goal_achieved'] == true);
   }
 
   /// On app open: lets at most one character text first. Returns their id, or null.
@@ -52,7 +66,7 @@ class ConversationRepository {
     ];
   }
 
-  /// English translation + meaning of [word] as used in message [messageId] (cached server-side).
+  /// English translation + meaning of [word] (or a phrase) as used in message [messageId] (cached server-side).
   Future<Gloss> lookup(String messageId, String word) async {
     final data = await _invoke({'action': 'lookup', 'message_id': messageId, 'word': word});
     return Gloss.fromJson((data['gloss'] as Map).cast<String, dynamic>());

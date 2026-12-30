@@ -20,8 +20,8 @@ class HablaApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
       title: 'Habla',
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
+      // Habla is dark-only: the lime accent and pastel cards are designed against black.
+      theme: AppTheme.dark(),
       routerConfig: ref.watch(routerProvider),
       debugShowCheckedModeBanner: false,
     );

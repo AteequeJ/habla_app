@@ -19,7 +19,7 @@ class Correction {
       );
 }
 
-/// Dictionary entry for one word as used in one message (tap-to-translate).
+/// Dictionary entry for one word or phrase as used in one message (tap-to-translate).
 class Gloss {
   const Gloss({
     required this.form,
@@ -29,7 +29,7 @@ class Gloss {
     required this.meaning,
   });
 
-  /// The word as it appears in the message, lowercase.
+  /// The word or phrase as it appears in the message, lowercase.
   final String form;
 
   /// Dictionary form, e.g. "poner" for "pongo".
@@ -64,7 +64,7 @@ class ChatMessage {
   final String? translation;
   final List<Correction> corrections;
 
-  /// Known word glosses, keyed by lowercase word.
+  /// Known glosses, keyed by lowercase word or phrase.
   final Map<String, Gloss> glosses;
 
   /// When the server saved it (local time); null while pending.

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/theme.dart';
+import '../../../core/widgets.dart';
 import '../data/profile_repository.dart';
 import '../domain/cefr.dart';
 
@@ -19,14 +21,11 @@ class _LevelScreenState extends ConsumerState<LevelScreen> {
   bool _saving = false;
   String? _error;
 
-  @override
-  void initState() {
-    super.initState();
-    _selected = ref.read(profileProvider).value?.level;
-  }
+  /// The learner's pick, else their current level (the profile may still be loading at first).
+  Cefr? get _current => _selected ?? ref.read(profileProvider).value?.level;
 
   Future<void> _save() async {
-    final level = _selected;
+    final level = _current;
     final userId = ref.read(currentUserIdProvider);
     if (level == null || userId == null) return;
     setState(() {
@@ -50,67 +49,136 @@ class _LevelScreenState extends ConsumerState<LevelScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    ref.watch(profileProvider); // rebuild when it loads, so the current level shows as selected
+    final current = _current;
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: !widget.onboarding,
-        title: Text(widget.onboarding ? '¡Bienvenido!' : 'Your level'),
-      ),
+      appBar: widget.onboarding
+          ? null
+          : AppBar(
+              toolbarHeight: 72,
+              leadingWidth: 68,
+              leading: const Padding(
+                padding: EdgeInsets.only(left: 12),
+                child: Center(child: BackCircleButton()),
+              ),
+            ),
       body: SafeArea(
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: Text(
-                'How much Spanish do you know? Your conversation partner will match your level. '
-                'You can change it any time.',
-                style: theme.textTheme.bodyMedium,
+              padding: EdgeInsets.fromLTRB(20, widget.onboarding ? 32 : 4, 20, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (widget.onboarding) ...[
+                    Text('¡Bienvenido! 👋',
+                        style: theme.textTheme.titleMedium?.copyWith(color: AppColors.lime)),
+                    const SizedBox(height: 8),
+                  ],
+                  Text('How much Spanish\ndo you know?', style: theme.textTheme.headlineMedium),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Your conversation partners will match your level. You can change it any time.',
+                    style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.textMuted),
+                  ),
+                ],
               ),
             ),
             Expanded(
-              child: RadioGroup<Cefr>(
-                groupValue: _selected,
-                onChanged: (v) => setState(() => _selected = v),
-                child: ListView(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  children: [
-                    for (final level in Cefr.values)
-                      Card(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          side: BorderSide(
-                            color: _selected == level
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.outlineVariant,
-                            width: _selected == level ? 2 : 1,
-                          ),
-                        ),
-                        child: RadioListTile<Cefr>(
-                          value: level,
-                          title: Text(level.label, style: theme.textTheme.titleMedium),
-                          subtitle: Text(level.canDo),
-                        ),
-                      ),
-                  ],
-                ),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                children: [
+                  for (final level in Cefr.values)
+                    _LevelOption(
+                      level: level,
+                      selected: current == level,
+                      onTap: () => setState(() => _selected = level),
+                    ),
+                ],
               ),
             ),
             if (_error != null)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
               ),
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               child: SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: _selected == null || _saving ? null : _save,
+                  onPressed: current == null || _saving ? null : _save,
                   child: Text(_saving ? 'Saving…' : 'Continue'),
                 ),
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A round level badge joined to a pill with the level's name and what you can do at it.
+class _LevelOption extends StatelessWidget {
+  const _LevelOption({required this.level, required this.selected, required this.onTap});
+  final Cefr level;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final bg = selected ? AppColors.lime : AppColors.surfaceHigh;
+    final fg = selected ? AppColors.ink : AppColors.text;
+    final badge = AppColors.pastels[level.index % AppColors.pastels.length];
+
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: GestureDetector(
+          onTap: onTap,
+          child: Row(
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: 60,
+                height: 60,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: badge,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: selected ? AppColors.lime : AppColors.background, width: 4),
+                ),
+                child: Text(
+                  level.code,
+                  style: theme.textTheme.titleMedium?.copyWith(color: AppColors.ink, fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  padding: const EdgeInsets.fromLTRB(20, 12, 16, 12),
+                  decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(30)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(level.name_, style: theme.textTheme.titleMedium?.copyWith(color: fg)),
+                      const SizedBox(height: 2),
+                      Text(
+                        level.canDo,
+                        style: theme.textTheme.bodySmall?.copyWith(color: fg.withValues(alpha: 0.7)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

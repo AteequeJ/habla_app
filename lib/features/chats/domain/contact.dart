@@ -1,3 +1,7 @@
+import 'dart:ui';
+
+import '../../../core/theme.dart';
+
 /// A chat contact: an AI character, plus a summary of the learner's thread with them.
 class Contact {
   const Contact({
@@ -23,6 +27,9 @@ class Contact {
   final bool lastMessageFromMe;
   final DateTime? lastMessageAt;
   final int unread;
+
+  /// Contacts rotate through the pastels in cast order, so neighbours never share a colour.
+  Color get color => AppColors.pastelAt(order);
 
   String get regionFlag => region == 'es-MX' ? '🇲🇽' : '🇪🇸';
 

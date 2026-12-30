@@ -7,10 +7,12 @@ import 'package:go_router/go_router.dart';
 import '../features/auth/presentation/sign_in_screen.dart';
 import '../features/chats/domain/contact.dart';
 import '../features/chats/presentation/chat_screen.dart';
-import '../features/chats/presentation/chats_screen.dart';
+import '../features/home/presentation/home_shell.dart';
 import '../features/profile/data/profile_repository.dart';
 import '../features/profile/presentation/level_screen.dart';
 import '../features/review/presentation/review_screen.dart';
+import '../features/scenarios/domain/scenario.dart';
+import '../features/scenarios/presentation/scenario_screen.dart';
 import 'supabase.dart';
 
 const _onboardingLevel = '/onboarding/level';
@@ -41,11 +43,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(path: '/', builder: (_, _) => const ChatsScreen()),
+      GoRoute(path: '/', builder: (_, _) => const HomeShell()),
       GoRoute(path: '/sign-in', builder: (_, _) => const SignInScreen()),
       GoRoute(path: _onboardingLevel, builder: (_, _) => const LevelScreen(onboarding: true)),
       GoRoute(path: '/level', builder: (_, _) => const LevelScreen()),
       GoRoute(path: '/review', builder: (_, _) => const ReviewScreen()),
+      GoRoute(
+        path: '/scenario',
+        // The scenario comes from the Escenas list; without it (e.g. a hot restart here) go home.
+        redirect: (_, state) => state.extra is Scenario ? null : '/',
+        builder: (_, state) => ScenarioScreen(scenario: state.extra! as Scenario),
+      ),
       GoRoute(
         path: '/chat/:characterId',
         builder: (_, state) => ChatScreen(
