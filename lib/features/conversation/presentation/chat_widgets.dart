@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/speech.dart';
 import '../../../core/theme.dart';
 import '../../chats/presentation/chat_time.dart';
 import '../domain/chat_message.dart';
+import 'listen_button.dart';
 import 'tappable_spanish_text.dart';
 
 /// One message in a chat or scene. The learner's messages are lime; the character's are grey.
@@ -12,6 +14,7 @@ class MessageBubble extends StatelessWidget {
     required this.message,
     required this.showTranslation,
     required this.underlineWords,
+    this.region = 'es-ES',
     this.showTime = true,
     this.highlightedWord,
     this.onWordTap,
@@ -21,6 +24,9 @@ class MessageBubble extends StatelessWidget {
   final ChatMessage message;
   final bool showTranslation;
   final bool underlineWords;
+
+  /// The character's accent, for listening: 'es-ES' or 'es-MX'.
+  final String region;
   final bool showTime;
   final String? highlightedWord;
   final void Function(String word)? onWordTap;
@@ -45,6 +51,7 @@ class MessageBubble extends StatelessWidget {
             highlighted: highlightedWord,
           );
 
+    final canListen = !isUser && speakable(message.text).isNotEmpty;
     final time = message.isPending ? 'enviando…' : (showTime && at != null ? clockTime(at) : null);
 
     return Align(
@@ -96,26 +103,33 @@ class MessageBubble extends StatelessWidget {
                   ),
                 ),
               ),
-              if (onToggleTranslation != null)
+              if (canListen || onToggleTranslation != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 4, left: 4),
-                  child: InkWell(
-                    onTap: onToggleTranslation,
-                    borderRadius: BorderRadius.circular(12),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.translate, size: 14, color: AppColors.textMuted),
-                          const SizedBox(width: 4),
-                          Text(
-                            showTranslation ? 'Hide translation' : 'Translate',
-                            style: theme.textTheme.labelMedium?.copyWith(color: AppColors.textMuted),
+                  child: Wrap(
+                    spacing: 8,
+                    children: [
+                      if (canListen) ListenButton(id: message.id, text: message.text, region: region),
+                      if (onToggleTranslation != null)
+                        InkWell(
+                          onTap: onToggleTranslation,
+                          borderRadius: BorderRadius.circular(12),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.translate, size: 14, color: AppColors.textMuted),
+                                const SizedBox(width: 4),
+                                Text(
+                                  showTranslation ? 'Hide translation' : 'Translate',
+                                  style: theme.textTheme.labelMedium?.copyWith(color: AppColors.textMuted),
+                                ),
+                              ],
+                            ),
                           ),
-                        ],
-                      ),
-                    ),
+                        ),
+                    ],
                   ),
                 ),
               for (final c in message.corrections) CorrectionCard(correction: c),
@@ -251,71 +265,4 @@ class _TypingBubbleState extends State<TypingBubble> with SingleTickerProviderSt
       ),
     );
   }
-}
-
-/// Text field and lime send button at the bottom of a chat.
-class MessageComposer extends StatelessWidget {
-  const MessageComposer({
-    super.key,
-    required this.controller,
-    required this.enabled,
-    required this.onSend,
-    this.hint = 'Escribe un mensaje…',
-  });
-  final TextEditingController controller;
-  final bool enabled;
-  final VoidCallback onSend;
-  final String hint;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(4, 4, 6, 4),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceHigh,
-            borderRadius: BorderRadius.circular(30),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: controller,
-                  enabled: enabled,
-                  textInputAction: TextInputAction.send,
-                  textCapitalization: TextCapitalization.sentences,
-                  maxLength: 1000,
-                  minLines: 1,
-                  maxLines: 4,
-                  onSubmitted: (_) => onSend(),
-                  decoration: InputDecoration(
-                    hintText: hint,
-                    counterText: '',
-                    isDense: true,
-                    filled: false, // the pill around it is the field's background
-                    border: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    contentPadding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 2),
-                child: IconButton(
-                  onPressed: enabled ? onSend : null,
-                  style: IconButton.styleFrom(
-                    backgroundColor: AppColors.lime,
-                    foregroundColor: AppColors.ink,
-                    disabledBackgroundColor: AppColors.surfaceHighest,
-                    disabledForegroundColor: AppColors.textMuted,
-                  ),
-                  icon: const Icon(Icons.arrow_upward_rounded),
-                  tooltip: 'Send',
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
 }

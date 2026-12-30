@@ -37,7 +37,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final auth = ref.read(supabaseProvider).auth;
     try {
       if (_isSignUp) {
-        await auth.signUp(email: _email.text.trim(), password: _password.text);
+        final result = await auth.signUp(email: _email.text.trim(), password: _password.text);
+        // Hosted projects can require confirming the email first; then there is no session yet.
+        if (result.session == null && mounted) {
+          setState(() => _isSignUp = false);
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Check your email to confirm your account, then sign in.'),
+          ));
+        }
       } else {
         await auth.signInWithPassword(email: _email.text.trim(), password: _password.text);
       }

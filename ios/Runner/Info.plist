@@ -24,6 +24,10 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Habla uses the microphone so you can speak your replies in Spanish.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Habla turns your spoken Spanish into text you can check before sending.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

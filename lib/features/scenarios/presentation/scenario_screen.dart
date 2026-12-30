@@ -6,6 +6,7 @@ import '../../../core/widgets.dart';
 import '../../conversation/data/conversation_repository.dart';
 import '../../conversation/domain/chat_message.dart';
 import '../../conversation/presentation/chat_widgets.dart';
+import '../../conversation/presentation/message_composer.dart';
 import '../../conversation/presentation/word_sheet.dart';
 import '../../profile/data/profile_repository.dart';
 import '../../profile/domain/cefr.dart';
@@ -192,6 +193,7 @@ class _ScenarioScreenState extends ConsumerState<ScenarioScreen> {
                             return MessageBubble(
                               message: m,
                               showTime: false,
+                              region: s.region,
                               underlineWords: underlineWords,
                               highlightedWord: _openWord?.$1 == m.id ? _openWord?.$2 : null,
                               onWordTap: m.isPending ? null : (w) => _openWordSheet(m, w),
@@ -219,6 +221,7 @@ class _ScenarioScreenState extends ConsumerState<ScenarioScreen> {
                 controller: _input,
                 enabled: _sessionId != null && !_busy,
                 onSend: _send,
+                region: s.region,
                 hint: 'Escribe en español…',
               ),
           ],

@@ -49,6 +49,8 @@ app.*.map.json
 
 # Local build config
 env.json
+env.*.json
+!env.example.json
 *.env
 .env
 .env.*

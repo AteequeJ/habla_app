@@ -6,6 +6,7 @@ import '../../../core/widgets.dart';
 import '../../conversation/data/conversation_repository.dart';
 import '../../conversation/domain/chat_message.dart';
 import '../../conversation/presentation/chat_widgets.dart';
+import '../../conversation/presentation/message_composer.dart';
 import '../../conversation/presentation/word_sheet.dart';
 import '../../profile/data/profile_repository.dart';
 import '../../profile/domain/cefr.dart';
@@ -187,7 +188,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   ? ErrorRetry(message: _error!, onRetry: _open)
                   : _sessionId == null
                       ? const Center(child: CircularProgressIndicator())
-                      : _messageList(underlineWords),
+                      : _messageList(underlineWords, contact?.region ?? 'es-ES'),
             ),
             if (_error != null && _sessionId != null)
               Padding(
@@ -198,6 +199,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               controller: _input,
               enabled: _sessionId != null && !_busy,
               onSend: _send,
+              region: contact?.region ?? 'es-ES',
             ),
           ],
         ),
@@ -205,7 +207,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
   }
 
-  Widget _messageList(bool underlineWords) {
+  Widget _messageList(bool underlineWords, String region) {
     final showTyping = _busy && _sessionId != null;
     return ListView.builder(
       controller: _scroll,
@@ -223,6 +225,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             MessageBubble(
               message: m,
               underlineWords: underlineWords,
+              region: region,
               highlightedWord: _openWord?.$1 == m.id ? _openWord?.$2 : null,
               onWordTap: m.isPending ? null : (w) => _openWordSheet(m, w),
               showTranslation: _showTranslation.contains(m.id),
