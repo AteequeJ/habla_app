@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme.dart';
 import '../../../core/widgets.dart';
+import '../../conversation/data/conversation_repository.dart';
 import '../../home/presentation/home_header.dart';
 import '../../profile/data/profile_repository.dart';
 import '../../profile/domain/cefr.dart';
@@ -49,6 +50,7 @@ class ScenariosScreen extends ConsumerWidget {
                   scenario: s,
                   tilt: (n++).isEven ? -1 : 1,
                   onTap: () => _open(context, ref, s),
+                  onDelete: s.isOwn ? () => _delete(context, ref, s) : null,
                 );
             return RefreshIndicator(
               onRefresh: () => ref.refresh(scenariosProvider.future),
@@ -110,6 +112,31 @@ class ScenariosScreen extends ConsumerWidget {
     ];
   }
 
+  Future<void> _delete(BuildContext context, WidgetRef ref, Scenario s) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete this scene?'),
+        content: Text('"${s.titleEs}" will be removed from your scenes.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete', style: TextStyle(color: AppColors.error)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    try {
+      await ref.read(conversationRepositoryProvider).deleteScene(s.id);
+      if (context.mounted) ref.invalidate(scenariosProvider);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
   Future<void> _open(BuildContext context, WidgetRef ref, Scenario s) async {
     await context.push('/scenario', extra: s);
     ref.invalidate(cardCountsProvider); // corrections in the scene become cards
@@ -133,12 +160,15 @@ class _NewSceneButton extends StatelessWidget {
 
 /// A pastel card, tilted slightly left or right, with the scene's emoji as its illustration.
 class _ScenarioCard extends StatelessWidget {
-  const _ScenarioCard({required this.scenario, required this.tilt, required this.onTap});
+  const _ScenarioCard({required this.scenario, required this.tilt, required this.onTap, this.onDelete});
   final Scenario scenario;
 
   /// -1 or 1: which way the card leans.
   final int tilt;
   final VoidCallback onTap;
+
+  /// Only for the learner's own scenes.
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -204,6 +234,20 @@ class _ScenarioCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (onDelete != null)
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: IconButton(
+                      onPressed: onDelete,
+                      tooltip: 'Delete scene',
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.white.withValues(alpha: 0.55),
+                        foregroundColor: AppColors.ink,
+                      ),
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                  ),
               ],
             ),
           ),

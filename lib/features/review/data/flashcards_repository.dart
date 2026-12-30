@@ -22,7 +22,7 @@ class FlashcardsRepository {
         .from('flashcards')
         .select(Flashcard.columns)
         .lte('due', _now)
-        .order('due')
+        .order('due', ascending: true)
         .limit(limit);
     return rows.map(Flashcard.fromJson).toList();
   }

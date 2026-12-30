@@ -10,6 +10,7 @@ import '../../scenarios/data/scenario_repository.dart';
 import '../../scenarios/domain/scenario.dart';
 import '../data/progress_repository.dart';
 import '../domain/progress.dart';
+import 'level_up_card.dart';
 
 /// Home tab: practice totals, the learner's most corrected mistakes, and a checklist of scenes.
 class ProgressScreen extends ConsumerWidget {
@@ -77,6 +78,7 @@ class ProgressScreen extends ConsumerWidget {
           ),
         ),
       ),
+      if (p.levelUp != null) LevelUpCard(levelUp: p.levelUp!),
       const _SectionTitle('Weak spots', 'What you get corrected on most. Tap one for examples.'),
       if (spots.isEmpty)
         const _EmptyCard('No corrections yet. Chat or play a scene and they will show up here.')

@@ -1,4 +1,5 @@
 import '../../scenarios/domain/scenario.dart';
+import 'level_up.dart';
 
 /// Mistake categories the tutor tags corrections with (`ERROR_CATEGORIES` in the converse function).
 const _categoryLabels = {
@@ -62,6 +63,7 @@ class Progress {
     required this.daysPractised,
     required this.weakSpots,
     required this.scenes,
+    this.levelUp,
   });
 
   /// Messages the learner has sent, in chats and scenes.
@@ -72,6 +74,9 @@ class Progress {
   final List<WeakSpot> weakSpots;
   final List<({Scenario scenario, SceneStatus status})> scenes;
 
+  /// Null without a level, or at the top one.
+  final LevelUp? levelUp;
+
   int get scenesAchieved => scenes.where((s) => s.status == SceneStatus.achieved).length;
 
   /// Combines rows from `usage`, `error_profile` and `can_do_progress` with the scene list.
@@ -80,10 +85,12 @@ class Progress {
     required List<Map<String, dynamic>> errors,
     required List<Map<String, dynamic>> canDo,
     required List<Scenario> scenarios,
+    LevelUp? levelUp,
   }) {
     final turns = [for (final r in usage) r['chat_turns'] as int].where((n) => n > 0);
     final results = {for (final r in canDo) r['scenario_id'] as String: r['best_result'] as String};
     return Progress(
+      levelUp: levelUp,
       messages: turns.fold(0, (a, b) => a + b),
       daysPractised: turns.length,
       weakSpots: errors.map(WeakSpot.fromJson).where((w) => w.count > 0).toList()

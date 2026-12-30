@@ -12,21 +12,27 @@ class ProfileRepository {
   Future<Profile?> fetch(String userId) async {
     final row = await _db
         .from('profiles')
-        .select('user_id, display_name, cefr_level')
+        .select('user_id, display_name, cefr_level, level_updated_at, level_up_snoozed_at')
         .eq('user_id', userId)
         .maybeSingle();
     return row == null ? null : Profile.fromJson(row);
   }
 
-  Future<void> setLevel(String userId, Cefr level) async {
+  /// [suggested] when the learner accepted a level-up suggestion rather than picking a level.
+  Future<void> setLevel(String userId, Cefr level, {bool suggested = false}) async {
     final now = DateTime.now().toUtc().toIso8601String();
     await _db.from('profiles').update({
       'cefr_level': level.code,
-      'level_source': 'self',
+      'level_source': suggested ? 'auto' : 'self',
       'level_updated_at': now,
       'updated_at': now,
     }).eq('user_id', userId);
   }
+
+  /// "Not yet" to a level-up: it is offered again after more practice.
+  Future<void> snoozeLevelUp(String userId) => _db.from('profiles').update({
+        'level_up_snoozed_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('user_id', userId);
 }
 
 final profileRepositoryProvider =

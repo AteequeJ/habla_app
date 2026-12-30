@@ -50,6 +50,10 @@ class ConversationRepository {
     return Scenario.fromJson((data['scenario'] as Map).cast<String, dynamic>());
   }
 
+  /// Removes one of the learner's own scenes from their list.
+  Future<void> deleteScene(String scenarioId) =>
+      _invoke({'action': 'delete_scene', 'scenario_id': scenarioId});
+
   /// Sends the learner's message; returns [their message with corrections, the character's reply].
   Future<Turn> reply(String sessionId, String text) async {
     final data = await _invoke({'action': 'reply', 'session_id': sessionId, 'text': text});
