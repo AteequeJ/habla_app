@@ -61,7 +61,7 @@ class _LevelUpCardState extends ConsumerState<LevelUpCard> {
                 ),
                 const SizedBox(height: 16),
                 FilledButton(
-                  onPressed: _busy ? null : () => _save((r, id) => r.setLevel(id, l.next, suggested: true)),
+                  onPressed: _busy ? null : () => _save((r, id) => r.setLevel(id, l.next, source: LevelSource.auto)),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.ink,
                     foregroundColor: AppColors.lime,

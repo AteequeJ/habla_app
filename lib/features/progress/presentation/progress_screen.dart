@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme.dart';
 import '../../../core/widgets.dart';
+import '../../conversation/data/conversation_repository.dart';
 import '../../home/presentation/home_header.dart';
 import '../../review/data/flashcards_repository.dart';
 import '../../scenarios/data/scenario_repository.dart';
@@ -88,13 +89,16 @@ class ProgressScreen extends ConsumerWidget {
             _WeakSpotRow(
               spot: w,
               share: w.count / spots.first.count,
-              onTap: () => showModalBottomSheet<void>(
-                context: context,
-                useSafeArea: true,
-                isScrollControlled: true,
-                showDragHandle: true,
-                builder: (_) => _MistakesSheet(spot: w),
-              ),
+              onTap: () async {
+                final scene = await showModalBottomSheet<Scenario>(
+                  context: context,
+                  useSafeArea: true,
+                  isScrollControlled: true,
+                  showDragHandle: true,
+                  builder: (_) => _MistakesSheet(spot: w),
+                );
+                if (scene != null && context.mounted) await _openScene(context, ref, scene);
+              },
             ),
         ]),
       _SectionTitle('I can…', '${p.scenesAchieved} of ${p.scenes.length} scenes completed'),
@@ -103,14 +107,17 @@ class ProgressScreen extends ConsumerWidget {
           _SceneRow(
             scenario: s.scenario,
             status: s.status,
-            onTap: () async {
-              await context.push('/scenario', extra: s.scenario);
-              ref.invalidate(progressProvider);
-              ref.invalidate(cardCountsProvider); // corrections in the scene become cards
-            },
+            onTap: () => _openScene(context, ref, s.scenario),
           ),
       ]),
     ];
+  }
+
+  Future<void> _openScene(BuildContext context, WidgetRef ref, Scenario scene) async {
+    await context.push('/scenario', extra: scene);
+    if (!context.mounted) return;
+    ref.invalidate(progressProvider);
+    ref.invalidate(cardCountsProvider); // corrections in the scene become cards
   }
 }
 
@@ -257,7 +264,7 @@ class _SceneRow extends StatelessWidget {
   }
 }
 
-/// Recent corrections for one weak spot.
+/// Recent corrections for one weak spot, and a way to practise it. Pops with the scene it creates.
 class _MistakesSheet extends ConsumerWidget {
   const _MistakesSheet({required this.spot});
   final WeakSpot spot;
@@ -274,6 +281,10 @@ class _MistakesSheet extends ConsumerWidget {
         children: [
           Text(spot.label, style: text.headlineSmall),
           const SizedBox(height: 16),
+          if (spot.canPractise) ...[
+            _PractiseButton(category: spot.category),
+            const SizedBox(height: 24),
+          ],
           ...mistakes.when(
             loading: () => const [Center(child: CircularProgressIndicator())],
             error: (e, _) => [
@@ -311,4 +322,56 @@ class _MistakesSheet extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Has the AI write a scene around this kind of mistake, then closes the sheet with it.
+class _PractiseButton extends ConsumerStatefulWidget {
+  const _PractiseButton({required this.category});
+  final String category;
+
+  @override
+  ConsumerState<_PractiseButton> createState() => _PractiseButtonState();
+}
+
+class _PractiseButtonState extends ConsumerState<_PractiseButton> {
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _create() async {
+    // Outlives the sheet: if it's dismissed while waiting, the scene is still saved and must be listed.
+    final container = ProviderScope.containerOf(context, listen: false);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final scene =
+          await ref.read(conversationRepositoryProvider).createScene('', focus: widget.category);
+      container.invalidate(scenariosProvider);
+      if (mounted) Navigator.of(context).pop(scene);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.toString();
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FilledButton.icon(
+            onPressed: _busy ? null : _create,
+            icon: const Icon(Icons.auto_awesome),
+            label: Text(_busy ? 'Writing your scene…' : 'Practise this'),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(_error!, style: const TextStyle(color: AppColors.error)),
+          ],
+        ],
+      );
 }

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/supabase.dart';
+import '../../profile/domain/cefr.dart';
 import '../../scenarios/domain/scenario.dart';
 import '../domain/chat_message.dart';
 
@@ -15,9 +16,12 @@ class ConversationException implements Exception {
 /// One learner turn: their saved message (with corrections) and the reply.
 /// In a scenario, [goalAchieved] is true once the scene's goal has been met.
 class Turn {
-  const Turn(this.messages, {this.goalAchieved = false});
+  const Turn(this.messages, {this.goalAchieved = false, this.placedLevel});
   final List<ChatMessage> messages;
   final bool goalAchieved;
+
+  /// In a placement chat, the level found; null while there are more questions.
+  final Cefr? placedLevel;
 }
 
 class OpenedChat {
@@ -44,9 +48,16 @@ class ConversationRepository {
     return OpenedChat(data['session_id'] as String, _messages(data));
   }
 
+  /// Starts a short chat that finds the learner's level; answer with [reply].
+  Future<OpenedChat> startPlacement() async {
+    final data = await _invoke({'action': 'start_placement'});
+    return OpenedChat(data['session_id'] as String, _messages(data));
+  }
+
   /// Has the AI write a new scene at the learner's level; an empty [idea] means "surprise me".
-  Future<Scenario> createScene(String idea) async {
-    final data = await _invoke({'action': 'create_scene', 'idea': idea});
+  /// [focus] is a mistake category, such as 'ser_estar', to build the scene around.
+  Future<Scenario> createScene(String idea, {String? focus}) async {
+    final data = await _invoke({'action': 'create_scene', 'idea': idea, 'focus': ?focus});
     return Scenario.fromJson((data['scenario'] as Map).cast<String, dynamic>());
   }
 
@@ -57,7 +68,11 @@ class ConversationRepository {
   /// Sends the learner's message; returns [their message with corrections, the character's reply].
   Future<Turn> reply(String sessionId, String text) async {
     final data = await _invoke({'action': 'reply', 'session_id': sessionId, 'text': text});
-    return Turn(_messages(data), goalAchieved: data['goal_achieved'] == true);
+    return Turn(
+      _messages(data),
+      goalAchieved: data['goal_achieved'] == true,
+      placedLevel: Cefr.tryParse(data['placed_level'] as String?),
+    );
   }
 
   /// On app open: lets at most one character text first. Returns their id, or null.

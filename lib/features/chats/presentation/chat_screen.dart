@@ -8,6 +8,7 @@ import '../../conversation/domain/chat_message.dart';
 import '../../conversation/presentation/chat_widgets.dart';
 import '../../conversation/presentation/message_composer.dart';
 import '../../conversation/presentation/word_sheet.dart';
+import '../../practice/data/practice_repository.dart';
 import '../../profile/data/profile_repository.dart';
 import '../../profile/domain/cefr.dart';
 import '../data/contacts_repository.dart';
@@ -93,6 +94,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       final turn = await ref.read(conversationRepositoryProvider).reply(sessionId, text);
       final saved = turn.messages;
       if (!mounted) return;
+      ref.invalidate(practiceProvider);
       setState(() {
         _messages
           ..remove(pending)

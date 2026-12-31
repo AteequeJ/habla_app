@@ -24,7 +24,7 @@ class _FakeRepository implements ConversationRepository {
   String? failure;
 
   @override
-  Future<Scenario> createScene(String idea) async {
+  Future<Scenario> createScene(String idea, {String? focus}) async {
     ideas.add(idea);
     if (failure != null) throw ConversationException(failure!);
     return Scenario.fromJson(_json);

@@ -22,8 +22,8 @@ class _FakeProfiles implements ProfileRepository {
   final calls = <String>[];
 
   @override
-  Future<void> setLevel(String userId, Cefr level, {bool suggested = false}) async =>
-      calls.add('set ${level.code} suggested=$suggested');
+  Future<void> setLevel(String userId, Cefr level, {LevelSource source = LevelSource.self}) async =>
+      calls.add('set ${level.code} source=${source.name}');
 
   @override
   Future<void> snoozeLevelUp(String userId) async => calls.add('snooze');
@@ -79,7 +79,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Move to A2'));
     await tester.pumpAndSettle();
-    expect(profiles.calls, ['snooze', 'set A2 suggested=true']);
+    expect(profiles.calls, ['snooze', 'set A2 source=auto']);
   });
 
   testWidgets('shows what is left when not ready', (tester) async {

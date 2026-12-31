@@ -5,6 +5,9 @@ import '../../../core/supabase.dart';
 import '../domain/cefr.dart';
 import '../domain/profile.dart';
 
+/// How the learner got their level.
+enum LevelSource { self, placement, auto }
+
 class ProfileRepository {
   ProfileRepository(this._db);
   final SupabaseClient _db;
@@ -18,12 +21,11 @@ class ProfileRepository {
     return row == null ? null : Profile.fromJson(row);
   }
 
-  /// [suggested] when the learner accepted a level-up suggestion rather than picking a level.
-  Future<void> setLevel(String userId, Cefr level, {bool suggested = false}) async {
+  Future<void> setLevel(String userId, Cefr level, {LevelSource source = LevelSource.self}) async {
     final now = DateTime.now().toUtc().toIso8601String();
     await _db.from('profiles').update({
       'cefr_level': level.code,
-      'level_source': suggested ? 'auto' : 'self',
+      'level_source': source.name,
       'level_updated_at': now,
       'updated_at': now,
     }).eq('user_id', userId);

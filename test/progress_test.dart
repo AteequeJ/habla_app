@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:habla/features/practice/data/practice_repository.dart';
+import 'package:habla/features/practice/domain/practice.dart';
 import 'package:habla/features/profile/data/profile_repository.dart';
 import 'package:habla/features/progress/data/progress_repository.dart';
 import 'package:habla/features/progress/domain/progress.dart';
@@ -22,11 +24,10 @@ Scenario scene(String id) => Scenario(
     );
 
 Progress sample() => Progress.fromRows(
-      usage: [
-        {'chat_turns': 3},
-        {'chat_turns': 0},
-        {'chat_turns': 4},
-      ],
+      practice: Practice(
+        goal: 10,
+        days: {DateTime(2026, 12, 1): 3, DateTime(2026, 12, 2): 0, DateTime(2026, 12, 5): 4},
+      ),
       errors: [
         {'category': 'articles', 'count': 2},
         {'category': 'ser_estar', 'count': 5},
@@ -46,6 +47,7 @@ Future<void> pump(WidgetTester tester, Progress progress) async {
     ProviderScope(
       overrides: [
         profileProvider.overrideWith((ref) async => null),
+        practiceProvider.overrideWith((ref) async => null),
         cardCountsProvider.overrideWith((ref) async => (due: 0, total: 0)),
         progressProvider.overrideWith((ref) async => progress),
         recentMistakesProvider.overrideWith(
@@ -89,7 +91,7 @@ void main() {
   testWidgets('a new learner sees the empty state', (tester) async {
     await pump(
       tester,
-      Progress.fromRows(usage: [], errors: [], canDo: [], scenarios: [scene('a')]),
+      Progress.fromRows(practice: Practice(goal: 10, days: {}), errors: [], canDo: [], scenarios: [scene('a')]),
     );
     expect(find.textContaining('No corrections yet'), findsOneWidget);
   });

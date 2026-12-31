@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/supabase.dart';
 import '../../../core/theme.dart';
 import '../../../core/widgets.dart';
+import '../../practice/presentation/daily_goal.dart';
 import '../../profile/data/profile_repository.dart';
 import '../../review/data/flashcards_repository.dart';
 
@@ -44,6 +45,7 @@ class HomeHeader extends ConsumerWidget {
                         label: level.code,
                         onTap: () => context.push('/level'),
                       ),
+                    const DailyGoalPill(),
                     Pill(
                       leading: const Icon(Icons.style_outlined),
                       label: dueCards > 0 ? '$dueCards por repasar' : 'Repasar',

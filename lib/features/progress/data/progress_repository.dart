@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/supabase.dart';
+import '../../practice/data/practice_repository.dart';
+import '../../practice/domain/practice.dart';
 import '../../profile/data/profile_repository.dart';
 import '../../profile/domain/profile.dart';
 import '../../scenarios/data/scenario_repository.dart';
@@ -14,17 +16,16 @@ class ProgressRepository {
   ProgressRepository(this._db);
   final SupabaseClient _db;
 
-  Future<Progress> fetch(List<Scenario> scenarios, Profile? profile) async {
+  Future<Progress> fetch(List<Scenario> scenarios, Profile? profile, Practice practice) async {
     final levelUp = _levelUp(profile);
     final (rows, next) = await (Future.wait<List<Map<String, dynamic>>>([
-      _db.from('usage').select('chat_turns'),
       _db.from('error_profile').select('category, count'),
       _db.from('can_do_progress').select('scenario_id, best_result'),
     ]), levelUp).wait;
     return Progress.fromRows(
-      usage: rows[0],
-      errors: rows[1],
-      canDo: rows[2],
+      practice: practice,
+      errors: rows[0],
+      canDo: rows[1],
       scenarios: scenarios,
       levelUp: next,
     );
@@ -74,7 +75,8 @@ final progressProvider = FutureProvider<Progress?>((ref) async {
   final repository = ref.watch(progressRepositoryProvider);
   final scenarios = ref.watch(scenariosProvider.future);
   final profile = ref.watch(profileProvider.future);
-  return repository.fetch(await scenarios, await profile);
+  final practice = await ref.watch(practiceProvider.future);
+  return practice == null ? null : repository.fetch(await scenarios, await profile, practice);
 });
 
 final recentMistakesProvider = FutureProvider.autoDispose.family<List<Mistake>, String>(

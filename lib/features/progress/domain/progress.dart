@@ -1,3 +1,4 @@
+import '../../practice/domain/practice.dart';
 import '../../scenarios/domain/scenario.dart';
 import 'level_up.dart';
 
@@ -26,6 +27,9 @@ class WeakSpot {
   final int count;
 
   String get label => _categoryLabels[category] ?? 'Other';
+
+  /// 'Other' mistakes have nothing in common to build a scene around.
+  bool get canPractise => _categoryLabels.containsKey(category);
 
   factory WeakSpot.fromJson(Map<String, dynamic> j) =>
       WeakSpot(category: j['category'] as String, count: j['count'] as int);
@@ -79,20 +83,19 @@ class Progress {
 
   int get scenesAchieved => scenes.where((s) => s.status == SceneStatus.achieved).length;
 
-  /// Combines rows from `usage`, `error_profile` and `can_do_progress` with the scene list.
+  /// Combines [practice] with rows from `error_profile` and `can_do_progress` with the scene list.
   factory Progress.fromRows({
-    required List<Map<String, dynamic>> usage,
+    required Practice practice,
     required List<Map<String, dynamic>> errors,
     required List<Map<String, dynamic>> canDo,
     required List<Scenario> scenarios,
     LevelUp? levelUp,
   }) {
-    final turns = [for (final r in usage) r['chat_turns'] as int].where((n) => n > 0);
     final results = {for (final r in canDo) r['scenario_id'] as String: r['best_result'] as String};
     return Progress(
       levelUp: levelUp,
-      messages: turns.fold(0, (a, b) => a + b),
-      daysPractised: turns.length,
+      messages: practice.totalMessages,
+      daysPractised: practice.daysPractised,
       weakSpots: errors.map(WeakSpot.fromJson).where((w) => w.count > 0).toList()
         ..sort((a, b) => b.count.compareTo(a.count)),
       scenes: [

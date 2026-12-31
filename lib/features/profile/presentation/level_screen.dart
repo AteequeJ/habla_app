@@ -89,6 +89,7 @@ class _LevelScreenState extends ConsumerState<LevelScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                 children: [
+                  const _FindMyLevel(),
                   for (final level in Cefr.values)
                     _LevelOption(
                       level: level,
@@ -118,6 +119,31 @@ class _LevelScreenState extends ConsumerState<LevelScreen> {
       ),
     );
   }
+}
+
+/// Opens the placement chat, for learners who can't tell which level fits.
+class _FindMyLevel extends StatelessWidget {
+  const _FindMyLevel();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Material(
+          color: AppColors.lavender,
+          borderRadius: BorderRadius.circular(24),
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            onTap: () => context.push('/placement'),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+            textColor: AppColors.ink,
+            iconColor: AppColors.ink,
+            leading: const Text('💬', style: TextStyle(fontSize: 26)),
+            title: const Text('Not sure? Find my level', style: TextStyle(fontWeight: FontWeight.w600)),
+            subtitle: const Text('A short chat of up to 8 questions'),
+            trailing: const Icon(Icons.arrow_forward),
+          ),
+        ),
+      );
 }
 
 /// A round level badge joined to a pill with the level's name and what you can do at it.
